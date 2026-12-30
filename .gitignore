@@ -1,0 +1,15 @@
+# Environment files (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Root dependency folders only (leading slash preserves plugins/ and assets/vendor/)
+/vendor/
+/node_modules/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
