@@ -11,8 +11,6 @@ if (!defined('base_url')) {
     if ($envBaseUrl !== null && $envBaseUrl !== '') {
         $computedBaseUrl = rtrim($envBaseUrl, '/') . '/';
     } else {
-        $scheme = is_https_request() ? 'https' : 'http';
-        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
         $appRootFs = str_replace('\\', '/', (string)realpath(__DIR__));
         $docRootFs = isset($_SERVER['DOCUMENT_ROOT']) && $_SERVER['DOCUMENT_ROOT'] !== ''
             ? str_replace('\\', '/', (string)realpath((string)$_SERVER['DOCUMENT_ROOT']))
@@ -22,7 +20,7 @@ if (!defined('base_url')) {
             $rel = trim(substr($appRootFs, strlen($docRootFs)), '/');
             $subPath = $rel === '' ? '/' : '/' . $rel . '/';
         }
-        $computedBaseUrl = $scheme . '://' . $host . $subPath;
+        $computedBaseUrl = $subPath;
     }
     define('base_url', $computedBaseUrl);
 }

@@ -23,15 +23,11 @@ class Login extends DBConnection
         echo '<h1>Access Denied</h1> <a href="' . e(base_url) . '">Go Back.</a>';
     }
 
-    public function login(): string
+    public function attemptLogin(string $username, string $password): array
     {
-        require_csrf_or_json_fail();
-
-        $username = trim((string)($_POST['username'] ?? ''));
-        $password = (string)($_POST['password'] ?? '');
-
+        $username = trim($username);
         if ($username === '' || $password === '') {
-            return json_encode(['status' => 'incorrect', 'msg' => 'Username and password are required.']);
+            return ['status' => 'incorrect', 'msg' => 'Username and password are required.'];
         }
 
         $user = $this->conn->fetchOne(
@@ -40,11 +36,11 @@ class Login extends DBConnection
         );
 
         if (!$user || !password_verify($password, (string)$user['password'])) {
-            return json_encode(['status' => 'incorrect']);
+            return ['status' => 'incorrect', 'msg' => 'Incorrect username or password'];
         }
 
         if ((int)$user['status'] !== 1) {
-            return json_encode(['status' => 'notverified']);
+            return ['status' => 'notverified', 'msg' => 'Your Account is not yet verified.'];
         }
 
         session_regenerate_id(true);
@@ -60,7 +56,14 @@ class Login extends DBConnection
         }
         $this->settings->set_userdata('login_type', 1);
 
-        return json_encode(['status' => 'success']);
+        return ['status' => 'success'];
+    }
+
+    public function login(): string
+    {
+        require_csrf_or_json_fail();
+        $res = $this->attemptLogin((string)($_POST['username'] ?? ''), (string)($_POST['password'] ?? ''));
+        return json_encode($res);
     }
 
     public function logout(): void
@@ -84,17 +87,19 @@ class Login extends DBConnection
     }
 }
 
-$action = !isset($_GET['f']) ? 'none' : strtolower((string)$_GET['f']);
-$auth = new Login();
-switch ($action) {
-    case 'login':
-        header('Content-Type: application/json');
-        echo $auth->login();
-        break;
-    case 'logout':
-        $auth->logout();
-        break;
-    default:
-        $auth->index();
-        break;
+if (isset($_SERVER['SCRIPT_FILENAME']) && realpath((string)$_SERVER['SCRIPT_FILENAME']) === __FILE__) {
+    $action = !isset($_GET['f']) ? 'none' : strtolower((string)$_GET['f']);
+    $auth = new Login();
+    switch ($action) {
+        case 'login':
+            header('Content-Type: application/json');
+            echo $auth->login();
+            break;
+        case 'logout':
+            $auth->logout();
+            break;
+        default:
+            $auth->index();
+            break;
+    }
 }
